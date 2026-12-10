@@ -217,3 +217,14 @@ test('Register renders the full UI', () => {
   expect(container.querySelector('.mfa-registration-container__thumbnail')).not.toBeNull();
   expect(container.querySelector('.mfa-registration-container__actions')).not.toBeNull();
 });
+
+test('Register speaks of passkeys when the site allows them', async () => {
+  const { container } = render(<Register {...makeProps({ passkeys: true })}/>);
+  const button = container.querySelector('.mfa-action-list__item.btn-primary');
+  expect(button.textContent).toBe('Create passkey');
+  expect(container.querySelector('.mfa-registration-container__description').textContent).toContain('A passkey is kept on your device or in your password manager.');
+  fireEvent.click(button);
+  await screen.findByText('Waiting');
+  rejectRegistration();
+  await screen.findByText('The passkey was not created. Please try again');
+});

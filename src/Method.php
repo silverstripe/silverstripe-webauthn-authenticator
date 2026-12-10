@@ -21,7 +21,9 @@ class Method implements MethodInterface
      */
     public function getName(): string
     {
-        return _t(__CLASS__ . '.NAME', 'Security key');
+        return RegisterHandler::allowsPasskeys()
+            ? _t(__CLASS__ . '.NAME_PASSKEY', 'Passkey')
+            : _t(__CLASS__ . '.NAME', 'Security key');
     }
 
     /**
@@ -61,8 +63,9 @@ class Method implements MethodInterface
      */
     public function getThumbnail(): string
     {
+        $image = RegisterHandler::allowsPasskeys() ? 'passkey.svg' : 'securityKey.svg';
         return (string) ModuleLoader::getModule('silverstripe/webauthn-authenticator')
-            ->getResource('client/dist/images/securityKey.svg')
+            ->getResource('client/dist/images/' . $image)
             ->getURL();
     }
 

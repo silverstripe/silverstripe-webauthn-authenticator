@@ -110,6 +110,7 @@ class VerifyHandlerTest extends SapphireTest
     {
         $result = $this->handler->start($this->store, $this->registeredMethod);
         $this->assertArrayHasKey('publicKey', $result);
+        $this->assertFalse($result['passkeys']);
     }
 
     public function testVerifyReturnsErrorWhenRequiredInformationIsMissing()
