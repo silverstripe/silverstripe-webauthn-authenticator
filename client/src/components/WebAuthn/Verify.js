@@ -16,9 +16,12 @@ class Verify extends Component {
   constructor(props) {
     super(props);
 
+    // silverstripe/mfa mounts this component again after the server has refused a verification, with
+    // the reason in the "error" prop. Wait for the user to retry then, rather than prompting at once.
     this.state = {
-      failure: false,
+      failure: !!props.error,
       success: false,
+      error: props.error,
     };
 
     this.startAuth = this.startAuth.bind(this);
@@ -29,6 +32,7 @@ class Verify extends Component {
     event.preventDefault();
     this.setState({
       failure: false,
+      error: null,
     });
   }
 
@@ -102,19 +106,7 @@ class Verify extends Component {
    */
   renderStatus() {
     const { ss: { i18n } } = window;
-    const { errors } = this.props;
-    const { failure, success } = this.state;
-
-    if (errors.length) {
-      return (
-        <div className="mfa-verification-container__status status-message--error">
-          <span className="status-message__icon"><CircleWarning size="32px" /></span>
-          <span className="status-message__description">
-            {errors.join(', ')}
-          </span>
-        </div>
-      );
-    }
+    const { failure, success, error } = this.state;
 
     if (success) {
       return (
@@ -132,7 +124,7 @@ class Verify extends Component {
         <div className="mfa-verification-container__status status-message--failure">
           <span className="status-message__icon"><CircleWarning size="32px" /></span>
           <span className="status-message__description">
-            {i18n._t('MFAWebAuthnVerify.FAILURE', fallbacks['MFAWebAuthnVerify.FAILURE'])}
+            {error || i18n._t('MFAWebAuthnVerify.FAILURE', fallbacks['MFAWebAuthnVerify.FAILURE'])}
           </span>
         </div>
       );
@@ -219,11 +211,11 @@ Verify.propTypes = {
   publicKey: publicKeyType,
   onCompleteVerification: PropTypes.func.isRequired,
   moreOptionsControl: PropTypes.oneOfType([PropTypes.object, PropTypes.func]),
-  errors: PropTypes.arrayOf(PropTypes.string),
+  error: PropTypes.string,
 };
 
 Verify.defaultProps = {
-  errors: [],
+  error: null,
 };
 
 export default Verify;
