@@ -1,4 +1,4 @@
-/* global jest, test, describe, it, each, expect */
+/* global jest, test, describe, it, each, expect, beforeEach */
 
 import React from 'react';
 import { render, fireEvent, screen } from '@testing-library/react';
@@ -28,13 +28,19 @@ function makeProps(obj = {}) {
 
 let resolveVerification;
 let rejectVerification;
+let verificationCount = 0;
 
 jest.mock('lib/auth', () => ({
   performVerification: () => new Promise((resolve, reject) => {
+    verificationCount += 1;
     resolveVerification = resolve;
     rejectVerification = reject;
   })
 }));
+
+beforeEach(() => {
+  verificationCount = 0;
+});
 
 test('Verify retry clears failure state', async () => {
   const { container } = render(<Verify {...makeProps()}/>);
@@ -90,15 +96,24 @@ test('Verify renders the help link when one is provided', () => {
   expect(container.querySelector('.mfa-verification-container__description').textContent).not.toContain('How to use security keys');
 });
 
-test('Verify handles provided errors as props', () => {
+test('Verify shows the error provided by the server and waits for the user to retry', async () => {
   const { container } = render(
     <Verify {...makeProps({
-      errors: ['I am a test', 'Hello world'],
+      error: 'Verification failed',
     })}
     />
   );
-  expect(container.querySelector('.status-message--error')).not.toBeNull();
-  expect(container.querySelector('.status-message__description').textContent).toBe('I am a test, Hello world');
+  expect(container.querySelector('.status-message--failure')).not.toBeNull();
+  expect(container.querySelector('.status-message__description').textContent).toBe('Verification failed');
+  expect(verificationCount).toBe(0);
+
+  // The error from the server belongs to the previous attempt only
+  fireEvent.click(await screen.findByText('Try again'));
+  expect(verificationCount).toBe(1);
+  expect(container.querySelector('.status-message__description').textContent).toBe('Waiting...');
+  rejectVerification();
+  await screen.findByText('Try again');
+  expect(container.querySelector('.status-message__description').textContent).toBe('Something went wrong, please re-insert your key and try again');
 });
 
 test('Verify handles a success state', async () => {
