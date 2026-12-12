@@ -36,6 +36,20 @@ class MethodTest extends SapphireTest
         $this->assertStringContainsString('images/securityKey.svg', $method->getThumbnail());
     }
 
+    public function testSpeaksOfPasskeysWhenOtherAuthenticatorsAreAllowed()
+    {
+        $method = new Method();
+        $this->assertSame('Security key', $method->getName());
+        $this->assertStringContainsString('USB', $method->getRegisterHandler()->getDescription());
+
+        foreach ([null, 'platform'] as $attachment) {
+            RegisterHandler::config()->set('authenticator_attachment', $attachment);
+            $this->assertSame('Passkey', $method->getName());
+            $this->assertStringContainsString('images/passkey.svg', $method->getThumbnail());
+            $this->assertStringContainsString('fingerprint', $method->getRegisterHandler()->getDescription());
+        }
+    }
+
     public function testApplyRequirements()
     {
         Requirements::clear();

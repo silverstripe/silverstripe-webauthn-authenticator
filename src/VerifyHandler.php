@@ -76,6 +76,7 @@ class VerifyHandler implements VerifyHandlerInterface
                     'json',
                     [AbstractObjectNormalizer::SKIP_NULL_VALUES => true]
                 ),
+            'passkeys' => RegisterHandler::allowsPasskeys(),
         ];
     }
 

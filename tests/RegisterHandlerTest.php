@@ -152,6 +152,7 @@ class RegisterHandlerTest extends SapphireTest
         $options = $result['keyData'];
         $this->assertIsArray($options);
         $this->assertArrayHasKey('challenge', $options);
+        $this->assertFalse($result['passkeys']);
     }
 
     public function testRegisterReturnsErrorWhenRequiredInformationIsMissing()

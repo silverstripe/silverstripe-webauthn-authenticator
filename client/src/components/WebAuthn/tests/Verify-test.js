@@ -148,3 +148,13 @@ test('Verify renders only the "moreOptionsControl" prop provided when in waiting
   );
   expect(container.querySelector('.test-more-options').textContent).toBe('Hello world');
 });
+
+test('Verify speaks of passkeys when the site allows them', async () => {
+  const { container } = render(<Verify {...makeProps({ passkeys: true })}/>);
+  const description = container.querySelector('.mfa-verification-container__description').textContent;
+  expect(description).toContain('Use your passkey to verify your identity.');
+  expect(description).not.toContain('insert');
+  rejectVerification();
+  await screen.findByText('Try again');
+  expect(container.querySelector('.status-message__description').textContent).toBe('Something went wrong, please try again');
+});

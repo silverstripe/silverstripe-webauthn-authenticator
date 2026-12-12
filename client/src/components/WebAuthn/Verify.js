@@ -4,13 +4,13 @@ import React, { Component } from 'react';
 import PropTypes from 'prop-types';
 import publicKeyType from 'types/publicKey';
 import { performVerification } from 'lib/auth';
+import text from 'lib/text';
 
 import CircleTick from 'components/Icons/CircleTick';
 import CircleWarning from 'components/Icons/CircleWarning';
 import LoadingIndicator from 'components/LoadingIndicator';
 import ActivateToken from '../Icons/ActivateToken';
-
-import fallbacks from '../../../lang/src/en.json';
+import Passkey from '../Icons/Passkey';
 
 class Verify extends Component {
   constructor(props) {
@@ -23,6 +23,16 @@ class Verify extends Component {
 
     this.startAuth = this.startAuth.bind(this);
     this.handleRetry = this.handleRetry.bind(this);
+  }
+
+  /**
+   * Translate a text, in its passkey variant when the site allows passkeys
+   *
+   * @param {string} key
+   * @returns {string}
+   */
+  text(key) {
+    return text(key, this.props.passkeys);
   }
 
   handleRetry(event) {
@@ -62,21 +72,18 @@ class Verify extends Component {
     const { ss: { i18n } } = window;
     const { method: { supportLink } } = this.props;
 
-    const registerKeyT = i18n._t(
-      'MFAWebAuthnVerify.VERIFY',
-      fallbacks['MFAWebAuthnVerify.VERIFY']
-    );
+    const registerKeyT = this.text('MFAWebAuthnVerify.VERIFY');
 
     // As this part of the message requires formatting, we render it using dangerouslySetInnerHTML
     const instructions = i18n.inject(
-      i18n._t('MFAWebAuthnVerify.INSTRUCTION', fallbacks['MFAWebAuthnVerify.INSTRUCTION']),
+      this.text('MFAWebAuthnVerify.INSTRUCTION'),
       { button: `<strong>${registerKeyT}</strong>` }
     );
 
     return (
       <div className="mfa-verification-container__description">
         <p>
-          {i18n._t('MFAWebAuthnVerify.DESCRIPTION', fallbacks['MFAWebAuthnVerify.DESCRIPTION'])}
+          {this.text('MFAWebAuthnVerify.DESCRIPTION')}
 
           {supportLink &&
             <a
@@ -84,7 +91,7 @@ class Verify extends Component {
               target="_blank"
               rel="noopener noreferrer"
             >
-              {i18n._t('MFAWebAuthnVerify.HELP', fallbacks['MFAWebAuthnVerify.HELP'])}
+              {this.text('MFAWebAuthnVerify.HELP')}
             </a>
           }
         </p>
@@ -101,7 +108,6 @@ class Verify extends Component {
    * @returns {HTMLElement}
    */
   renderStatus() {
-    const { ss: { i18n } } = window;
     const { errors } = this.props;
     const { failure, success } = this.state;
 
@@ -121,7 +127,7 @@ class Verify extends Component {
         <div className="mfa-verification-container__status status-message--success">
           <span className="status-message__icon"><CircleTick size="32px" /></span>
           <span className="status-message__description">
-            {i18n._t('MFAWebAuthnVerify.SUCCESS', fallbacks['MFAWebAuthnVerify.SUCCESS'])}
+            {this.text('MFAWebAuthnVerify.SUCCESS')}
           </span>
         </div>
       );
@@ -132,7 +138,7 @@ class Verify extends Component {
         <div className="mfa-verification-container__status status-message--failure">
           <span className="status-message__icon"><CircleWarning size="32px" /></span>
           <span className="status-message__description">
-            {i18n._t('MFAWebAuthnVerify.FAILURE', fallbacks['MFAWebAuthnVerify.FAILURE'])}
+            {this.text('MFAWebAuthnVerify.FAILURE')}
           </span>
         </div>
       );
@@ -142,7 +148,7 @@ class Verify extends Component {
       <div className="mfa-verification-container__status status-message--loading">
         <LoadingIndicator size="3em" />
         <span className="status-message__description">
-          {i18n._t('MFAWebAuthnVerify.WAITING', fallbacks['MFAWebAuthnVerify.WAITING'])}
+          {this.text('MFAWebAuthnVerify.WAITING')}
         </span>
       </div>
     );
@@ -156,7 +162,7 @@ class Verify extends Component {
   renderThumbnail() {
     return (
       <div className="mfa-verification-container__thumbnail">
-        <ActivateToken />
+        {this.props.passkeys ? <Passkey /> : <ActivateToken />}
       </div>
     );
   }
@@ -167,7 +173,6 @@ class Verify extends Component {
    * @return {HTMLElement}
    */
   renderActions() {
-    const { ss: { i18n } } = window;
     const { moreOptionsControl } = this.props;
     const { failure, success } = this.state;
 
@@ -175,7 +180,7 @@ class Verify extends Component {
       return <div className="mfa-verification-container__actions mfa-action-list" />;
     }
 
-    const retryName = i18n._t('MFAWebAuthnVerify.RETRY', fallbacks['MFAWebAuthnVerify.RETRY']);
+    const retryName = this.text('MFAWebAuthnVerify.RETRY');
     const retryButton = (
       <button
         key={retryName}
@@ -220,10 +225,12 @@ Verify.propTypes = {
   onCompleteVerification: PropTypes.func.isRequired,
   moreOptionsControl: PropTypes.oneOfType([PropTypes.object, PropTypes.func]),
   errors: PropTypes.arrayOf(PropTypes.string),
+  passkeys: PropTypes.bool,
 };
 
 Verify.defaultProps = {
   errors: [],
+  passkeys: false,
 };
 
 export default Verify;

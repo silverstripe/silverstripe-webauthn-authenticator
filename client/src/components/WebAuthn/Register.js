@@ -3,14 +3,14 @@
 import React, { Component } from 'react';
 import PropTypes from 'prop-types';
 import { performRegistration } from 'lib/auth';
+import text from 'lib/text';
 import classNames from 'classnames';
 
 import CircleTick from 'components/Icons/CircleTick';
 import CircleWarning from 'components/Icons/CircleWarning';
 import LoadingIndicator from 'components/LoadingIndicator';
 import ActivateToken from '../Icons/ActivateToken';
-
-import fallbacks from '../../../lang/src/en.json';
+import Passkey from '../Icons/Passkey';
 
 export const VIEWS = {
   LOADING: 'LOADING', // Preparing to render the form
@@ -44,6 +44,16 @@ class Register extends Component {
     this.handleBack = this.handleBack.bind(this);
     this.handleNext = this.handleNext.bind(this);
     this.handleStartRegistration = this.handleStartRegistration.bind(this);
+  }
+
+  /**
+   * Translate a text, in its passkey variant when the site allows passkeys
+   *
+   * @param {string} key
+   * @returns {string}
+   */
+  text(key) {
+    return text(key, this.props.passkeys);
   }
 
   /**
@@ -102,21 +112,18 @@ class Register extends Component {
     const { ss: { i18n } } = window;
     const { method: { supportLink, supportText } } = this.props;
 
-    const registerKeyT = i18n._t(
-      'MFAWebAuthnRegister.REGISTER',
-      fallbacks['MFAWebAuthnRegister.REGISTER']
-    );
+    const registerKeyT = this.text('MFAWebAuthnRegister.REGISTER');
 
     // As this part of the message requires formatting, we render it using dangerouslySetInnerHTML
     const instructions = i18n.inject(
-      i18n._t('MFAWebAuthnRegister.INSTRUCTION', fallbacks['MFAWebAuthnRegister.INSTRUCTION']),
+      this.text('MFAWebAuthnRegister.INSTRUCTION'),
       { button: `<strong>${registerKeyT}</strong>` }
     );
 
     return (
       <div className="mfa-registration-container__description">
         <p>
-          {i18n._t('MFAWebAuthnRegister.DESCRIPTION', fallbacks['MFAWebAuthnRegister.DESCRIPTION'])}
+          {this.text('MFAWebAuthnRegister.DESCRIPTION')}
 
           {supportLink &&
             <a
@@ -124,7 +131,7 @@ class Register extends Component {
               target="_blank"
               rel="noopener noreferrer"
             >
-              {supportText || i18n._t('MFAWebAuthnRegister.HELP', fallbacks['MFAWebAuthnRegister.HELP'])}
+              {supportText || this.text('MFAWebAuthnRegister.HELP')}
             </a>
           }
         </p>
@@ -142,7 +149,6 @@ class Register extends Component {
    */
   renderStatus() {
     const { errors } = this.props;
-    const { ss: { i18n } } = window;
 
     switch (this.state.view) {
       case VIEWS.READY:
@@ -152,7 +158,7 @@ class Register extends Component {
           <div className="mfa-registration-container__status status-message--success">
             <span className="status-message__icon"><CircleTick size="32px" /></span>
             <span className="status-message__description">
-              {i18n._t('MFAWebAuthnRegister.SUCCESS', fallbacks['MFAWebAuthnRegister.SUCCESS'])}
+              {this.text('MFAWebAuthnRegister.SUCCESS')}
             </span>
           </div>
         );
@@ -161,7 +167,7 @@ class Register extends Component {
           <div className="mfa-registration-container__status status-message--failure">
             <span className="status-message__icon"><CircleWarning size="32px" /></span>
             <span className="status-message__description">
-              {i18n._t('MFAWebAuthnRegister.FAILURE', fallbacks['MFAWebAuthnRegister.FAILURE'])}
+              {this.text('MFAWebAuthnRegister.FAILURE')}
             </span>
           </div>
         );
@@ -181,7 +187,7 @@ class Register extends Component {
           <div className="mfa-registration-container__status status-message--loading">
             <LoadingIndicator size="3em" />
             <span className="status-message__description">
-              {i18n._t('MFAWebAuthnRegister.WAITING', fallbacks['MFAWebAuthnRegister.WAITING'])}
+              {this.text('MFAWebAuthnRegister.WAITING')}
             </span>
           </div>
         );
@@ -196,7 +202,7 @@ class Register extends Component {
   renderThumbnail() {
     return (
       <div className="mfa-registration-container__thumbnail">
-        <ActivateToken />
+        {this.props.passkeys ? <Passkey /> : <ActivateToken />}
       </div>
     );
   }
@@ -207,7 +213,6 @@ class Register extends Component {
    * @return {HTMLElement}
    */
   renderActions() {
-    const { ss: { i18n } } = window;
     const { view } = this.state;
     let actions = [];
 
@@ -216,11 +221,11 @@ class Register extends Component {
         actions = [
           {
             action: this.handleStartRegistration,
-            name: i18n._t('MFAWebAuthnRegister.RETRY', fallbacks['MFAWebAuthnRegister.RETRY'])
+            name: this.text('MFAWebAuthnRegister.RETRY')
           },
           {
             action: this.handleBack,
-            name: i18n._t('MFAWebAuthnRegister.BACK', fallbacks['MFAWebAuthnRegister.BACK'])
+            name: this.text('MFAWebAuthnRegister.BACK')
           },
         ];
         break;
@@ -232,11 +237,11 @@ class Register extends Component {
         actions = [
           {
             action: this.handleStartRegistration,
-            name: i18n._t('MFAWebAuthnRegister.REGISTER', fallbacks['MFAWebAuthnRegister.REGISTER'])
+            name: this.text('MFAWebAuthnRegister.REGISTER')
           },
           {
             action: this.handleBack,
-            name: i18n._t('MFAWebAuthnRegister.BACK', fallbacks['MFAWebAuthnRegister.BACK'])
+            name: this.text('MFAWebAuthnRegister.BACK')
           },
         ];
         break;
@@ -244,15 +249,12 @@ class Register extends Component {
         actions = [
           {
             action: this.handleStartRegistration,
-            name: i18n._t(
-              'MFAWebAuthnRegister.REGISTERING',
-              fallbacks['MFAWebAuthnRegister.REGISTERING']
-            ),
+            name: this.text('MFAWebAuthnRegister.REGISTERING'),
             disabled: true
           },
           {
             action: this.handleBack,
-            name: i18n._t('MFAWebAuthnRegister.BACK', fallbacks['MFAWebAuthnRegister.BACK']),
+            name: this.text('MFAWebAuthnRegister.BACK'),
             disabled: true
           },
         ];
@@ -261,10 +263,7 @@ class Register extends Component {
         actions = [
           {
             action: this.handleNext,
-            name: i18n._t(
-              'MFAWebAuthnRegister.COMPLETEREGISTRATION',
-              fallbacks['MFAWebAuthnRegister.COMPLETEREGISTRATION']
-            ),
+            name: this.text('MFAWebAuthnRegister.COMPLETEREGISTRATION'),
           }];
         break;
       case VIEWS.LOADING:
@@ -272,15 +271,12 @@ class Register extends Component {
         actions = [
           {
             action: this.handleStartRegistration,
-            name: i18n._t(
-              'MFAWebAuthnRegister.REGISTERING',
-              fallbacks['MFAWebAuthnRegister.REGISTERING']
-            ),
+            name: this.text('MFAWebAuthnRegister.REGISTERING'),
             disabled: true,
           },
           {
             action: this.handleBack,
-            name: i18n._t('MFAWebAuthnRegister.BACK', fallbacks['MFAWebAuthnRegister.BACK']),
+            name: this.text('MFAWebAuthnRegister.BACK'),
           },
         ];
         break;
@@ -330,10 +326,12 @@ Register.propTypes = {
   errors: PropTypes.arrayOf(PropTypes.string),
   onBack: PropTypes.func.isRequired,
   onCompleteRegistration: PropTypes.func.isRequired,
+  passkeys: PropTypes.bool,
 };
 
 Register.defaultProps = {
   errors: [],
+  passkeys: false,
 };
 
 Register.displayName = 'WebAuthnRegister';
