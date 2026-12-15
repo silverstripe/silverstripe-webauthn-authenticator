@@ -58,10 +58,33 @@ trait CredentialRepositoryProviderTrait
      */
     protected function getUserEntity(Member $member): PublicKeyCredentialUserEntity
     {
+        $name = $this->getUserEntityName($member);
         return PublicKeyCredentialUserEntity::create(
-            $member->getName(),
+            $name,
             (string) $member->ID,
-            $member->getName()
+            $name
         );
+    }
+
+    /**
+     * The name and display name of the member's WebAuthn user entity: the member's name, else the email, else
+     * the member ID (the user handle). Member::getName() is null for a member with neither first name nor
+     * surname, and webauthn-lib requires a string, so passing it on as is was a TypeError (an HTTP 500) at the
+     * start of registration and of login.
+     *
+     * @param Member $member
+     * @return string never empty
+     */
+    protected function getUserEntityName(Member $member): string
+    {
+        // trim(): a name or email of only spaces would show as blank in the browser's dialog
+        foreach ([$member->getName(), $member->Email] as $candidate) {
+            $candidate = trim((string) $candidate);
+            if ($candidate !== '') {
+                return $candidate;
+            }
+        }
+        // stable for the member and never empty; it is also the user handle, so it identifies nothing new
+        return (string) $member->ID;
     }
 }
