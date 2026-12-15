@@ -118,6 +118,57 @@ class StoredCredentialTest extends SapphireTest
         $this->assertFalse($handler->verify($request, $store, $method)->isSuccessful());
     }
 
+    /**
+     * A member with neither first name nor surname (for example one created with only an email) has a null
+     * Member::getName(), and webauthn-lib needs a string for the user entity's name and display name: a
+     * TypeError (HTTP 500) at the start of registration and of login. The email is used instead.
+     */
+    #[DataProvider('formatProvider')]
+    public function testRegisterThenVerifyWithoutNames(string $format): void
+    {
+        $member = $this->createMember(self::MEMBER_ID, ['Email' => 'nameless@example.test']);
+        $this->assertNull($member->getName(), 'control: no name');
+
+        $keyData = $this->startRegistration($member);
+        $this->assertSame('nameless@example.test', $keyData['user']['name']);
+        $this->assertSame('nameless@example.test', $keyData['user']['displayName']);
+
+        $key = new SoftwareAuthenticator();
+        $data = $this->register($member, $key, $format);
+        $result = $this->verify($member, $data, $key);
+        $this->assertTrue($result->isSuccessful(), 'Login: ' . $result->getMessage());
+    }
+
+    /**
+     * Without names and without an email, the name falls back to the member ID (the user handle): stable,
+     * and never empty.
+     */
+    public function testRegisterThenVerifyWithoutNamesOrEmail(): void
+    {
+        $member = $this->createMember(self::MEMBER_ID, []);
+        $this->assertNull($member->getName(), 'control: no name');
+        $this->assertEmpty($member->Email, 'control: no email');
+
+        $keyData = $this->startRegistration($member);
+        $this->assertSame((string) self::MEMBER_ID, $keyData['user']['name']);
+        $this->assertSame((string) self::MEMBER_ID, $keyData['user']['displayName']);
+
+        $key = new SoftwareAuthenticator();
+        $data = $this->register($member, $key, SoftwareAuthenticator::FORMAT_NONE);
+        $result = $this->verify($member, $data, $key);
+        $this->assertTrue($result->isSuccessful(), 'Login: ' . $result->getMessage());
+    }
+
+    /**
+     * A member who has a name keeps it as the user entity's name and display name.
+     */
+    public function testUserEntityUsesMemberName(): void
+    {
+        $keyData = $this->startRegistration($this->createMember());
+        $this->assertSame('Key Holder', $keyData['user']['name']);
+        $this->assertSame('Key Holder', $keyData['user']['displayName']);
+    }
+
     #[DataProvider('formatProvider')]
     public function testVerifyFailsWithWrongKey(string $format): void
     {
@@ -143,6 +194,29 @@ class StoredCredentialTest extends SapphireTest
             true
         );
         $member = $this->createMember((int) $fixture['memberID']);
+        $key = new SoftwareAuthenticator(
+            $fixture['privateKeyPem'],
+            base64_decode($fixture['credentialId']),
+            (int) $fixture['signCount']
+        );
+
+        $result = $this->verify($member, $fixture['data'], $key);
+        $this->assertTrue($result->isSuccessful(), $result->getMessage());
+    }
+
+    /**
+     * Login on its own, for a member without names whose key was registered earlier (while the member had
+     * a name, or on a site that worked around this): the start of login builds the user entity too.
+     */
+    #[DataProvider('formatProvider')]
+    public function testStoredFixtureVerifiesWithoutNames(string $format): void
+    {
+        $fixture = json_decode(
+            file_get_contents(__DIR__ . '/fixtures/stored-credential-' . $format . '.json'),
+            true
+        );
+        $member = $this->createMember((int) $fixture['memberID'], ['Email' => 'nameless@example.test']);
+        $this->assertNull($member->getName(), 'control: no name');
         $key = new SoftwareAuthenticator(
             $fixture['privateKeyPem'],
             base64_decode($fixture['credentialId']),
@@ -185,13 +259,24 @@ class StoredCredentialTest extends SapphireTest
         }
     }
 
-    private function createMember(int $id = self::MEMBER_ID): Member
-    {
-        $member = Member::create(['FirstName' => 'Key', 'Surname' => 'Holder', 'Email' => 'key@example.test']);
+    private function createMember(
+        int $id = self::MEMBER_ID,
+        array $fields = ['FirstName' => 'Key', 'Surname' => 'Holder', 'Email' => 'key@example.test']
+    ): Member {
+        $member = Member::create($fields);
         $member->ID = $id;
         // force an insert with this ID: the stored user handle is the member ID
         $member->write(false, true);
         return $member;
+    }
+
+    /**
+     * @return array the user entity and other options as the browser receives them (the JSON of start())
+     */
+    private function startRegistration(Member $member): array
+    {
+        $handler = Injector::inst()->create(RegisterHandler::class);
+        return json_decode(json_encode($handler->start(new SessionStore($member))), true)['keyData'];
     }
 
     /**
